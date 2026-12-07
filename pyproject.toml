@@ -1,0 +1,13 @@
+[project]
+name = "the-tesseract"
+version = "0.1.0"
+description = "The Tesseract — 150 mm ArUco marker cubes (S0-S3) for 3D scanning scale reference"
+requires-python = ">=3.10"
+dependencies = [
+    "manifold3d",
+    "numpy",
+    "opencv-python-headless",
+]
+
+[tool.uv]
+package = false

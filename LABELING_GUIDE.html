@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marker Tile Labels</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one column; step 1 = the two plates as seen in Bambu Studio, step 2 = where each arrow points on the cube */
+:root {
+  --bg: #f3f5f7; --panel: #ffffff; --fg: #1b2228; --muted: #5d6973;
+  --plate: #2e3338; --grid: #464c52; --tile: #fbfbfb; --tileline: #c9ced3;
+  --ink: #1565c0; --tower: #8a9198; --face: #e8ecef; --face2: #d6dce1; --face3: #c3cad1;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15191d; --panel: #1e2328; --fg: #e8ecef; --muted: #9aa5ae;
+  --plate: #0e1114; --grid: #2a3036; --tile: #f4f4f4; --tileline: #9aa5ae;
+  --ink: #64b5f6; --tower: #6c757d; --face: #3a424a; --face2: #2f363d; --face3: #262c32; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15191d; --panel: #1e2328; --fg: #e8ecef; --muted: #9aa5ae;
+  --plate: #0e1114; --grid: #2a3036; --tile: #f4f4f4; --tileline: #9aa5ae;
+  --ink: #64b5f6; --tower: #6c757d; --face: #3a424a; --face2: #2f363d; --face3: #262c32; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+main { max-width: 920px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.2rem; }
+p { margin: 0; max-width: 65ch; }
+.muted { color: var(--muted); }
+section { background: var(--panel); border-radius: 10px; padding: 20px; display: grid; gap: 14px; }
+.plates { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+figcaption { font-family: var(--display); font-weight: 600; }
+svg { width: 100%; height: auto; display: block; }
+.plate { fill: var(--plate); } .gridl { stroke: var(--grid); stroke-width: 1; }
+.tile { fill: var(--tile); stroke: var(--tileline); stroke-width: 1; }
+.lbl { fill: var(--ink); font-family: var(--display); font-weight: 700; }
+.arrow { stroke: var(--ink); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.arrowhead { fill: var(--ink); }
+.cap { fill: var(--muted); font-family: var(--body); font-size: 13px; }
+.capd { fill: var(--fg); font-family: var(--body); font-size: 13px; font-weight: 600; }
+.tower { fill: var(--tower); }
+.f1 { fill: var(--face); } .f2 { fill: var(--face2); } .f3 { fill: var(--face3); }
+.edge { stroke: var(--fg); stroke-width: 1.5; fill: none; stroke-linejoin: round; }
+.tagsq { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 4 3; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--tileline); }
+th { font-family: var(--display); font-weight: 600; }
+.wrap { overflow-x: auto; }
+ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:6px">
+    <h1>Marker Tile Labels</h1>
+    <p class="muted">For every cube S0–S3. Tiles print face down on the textured PEI plate, from the <code>foam_cube_textured_plate</code> folder. Both plates are drawn exactly as Bambu Studio shows them, with the plate's front edge at the bottom. The layout is the same for every cube; only the tag IDs change.</p>
+  </header>
+
+  <section>
+    <h2>Step 0 · Set up one cube in Bambu Studio</h2>
+    <p>A cube needs both of its plates. Never mix tiles from different cubes.</p>
+    <ol>
+      <li>Drag in <code>Sk_plateA_white.stl</code> and <code>Sk_plateA_black.stl</code> together (k = 0, 1, 2 or 3). Click <b>Yes</b> to load them as one object.</li>
+      <li>Click <b>Add plate</b>, select plate 2, and drag in <code>Sk_plateB_white.stl</code> + <code>Sk_plateB_black.stl</code> the same way.</li>
+      <li>On each plate: <b>Printable</b> ticked, black part on filament 1, white part on filament 2, plate type <b>Textured PEI</b>. Do not use Auto-orient.</li>
+      <li><b>Slice all</b>. In Preview, layers 1–3 show the tag patterns; above that is white only. Drag the prime tower into the empty back-right corner if needed.</li>
+      <li>Select a plate and click <b>Print plate</b> (the A1 prints one plate at a time). Save the project as <code>Sk_cube.3mf</code>.</li>
+    </ol>
+    <p class="muted">Each plate is about 77 g and 1 h 45 min. Leave <code>cubes.json</code> out of Bambu Studio; it is for the scan software.</p>
+  </section>
+
+  <section>
+    <h2>Step 1 · Write on each tile while it is still on the plate</h2>
+    <p>You are looking at the blank backs. On every tile write its face name and draw an arrow pointing <b>toward the front edge of the plate</b> (down in these pictures). That arrow points at the tag's top edge.</p>
+    <div class="plates">
+      <figure>
+        <figcaption>Plate A</figcaption>
+        <svg viewBox="0 0 320 340" role="img" aria-label="Plate A: back-left -x, front-left -y, front-right +x, back-right prime tower. Arrows point toward the front.">
+          <defs>
+            <g id="arr"><line class="arrow" x1="0" y1="-30" x2="0" y2="22"/><path class="arrowhead" d="M-12 18 L12 18 L0 36 Z"/></g>
+          </defs>
+          <rect class="plate" x="10" y="10" width="300" height="300" rx="10"/>
+          <g class="gridl"><line x1="160" y1="16" x2="160" y2="304"/><line x1="16" y1="160" x2="304" y2="160"/></g>
+          <rect class="tile" x="25" y="25" width="128" height="128"/>
+          <text class="lbl" x="89" y="72" text-anchor="middle" font-size="26">−x</text>
+          <use href="#arr" x="89" y="112"/>
+          <rect class="tile" x="25" y="167" width="128" height="128"/>
+          <text class="lbl" x="89" y="214" text-anchor="middle" font-size="26">−y</text>
+          <use href="#arr" x="89" y="254"/>
+          <rect class="tile" x="167" y="167" width="128" height="128"/>
+          <text class="lbl" x="231" y="214" text-anchor="middle" font-size="26">+x</text>
+          <use href="#arr" x="231" y="254"/>
+          <rect class="tower" x="250" y="30" width="34" height="22" rx="3"/>
+          <text class="cap" x="267" y="72" text-anchor="middle">prime tower</text>
+          <text class="capd" x="160" y="332" text-anchor="middle">▼ FRONT of plate (nearest you)</text>
+        </svg>
+      </figure>
+      <figure>
+        <figcaption>Plate B</figcaption>
+        <svg viewBox="0 0 320 340" role="img" aria-label="Plate B: back-left -z, front-left +y, front-right +z, back-right prime tower. Arrows point toward the front.">
+          <rect class="plate" x="10" y="10" width="300" height="300" rx="10"/>
+          <g class="gridl"><line x1="160" y1="16" x2="160" y2="304"/><line x1="16" y1="160" x2="304" y2="160"/></g>
+          <rect class="tile" x="25" y="25" width="128" height="128"/>
+          <text class="lbl" x="89" y="72" text-anchor="middle" font-size="26">−z</text>
+          <use href="#arr" x="89" y="112"/>
+          <rect class="tile" x="25" y="167" width="128" height="128"/>
+          <text class="lbl" x="89" y="214" text-anchor="middle" font-size="26">+y</text>
+          <use href="#arr" x="89" y="254"/>
+          <rect class="tile" x="167" y="167" width="128" height="128"/>
+          <text class="lbl" x="231" y="214" text-anchor="middle" font-size="26">+z</text>
+          <use href="#arr" x="231" y="254"/>
+          <rect class="tower" x="250" y="30" width="34" height="22" rx="3"/>
+          <text class="cap" x="267" y="72" text-anchor="middle">prime tower</text>
+          <text class="capd" x="160" y="332" text-anchor="middle">▼ FRONT of plate (nearest you)</text>
+        </svg>
+      </figure>
+    </div>
+    <p class="muted">Tip: also write the cube name (S0, S1…) on every back, so tiles from different cubes never get mixed.</p>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Cube</th><th>−y</th><th>+x</th><th>−x</th><th>+y</th><th>+z</th><th>−z</th></tr></thead>
+        <tbody>
+          <tr><td>S0</td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr>
+          <tr><td>S1</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td></tr>
+          <tr><td>S2</td><td>12</td><td>13</td><td>14</td><td>15</td><td>16</td><td>17</td></tr>
+          <tr><td>S3</td><td>18</td><td>19</td><td>20</td><td>21</td><td>22</td><td>23</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted">ArUco IDs (DICT_4X4_50) on each face. Plate A = −y, +x, −x. Plate B = +y, +z, −z.</p>
+  </section>
+
+  <section>
+    <h2>Step 2 · Stick the tiles on the cube</h2>
+    <p><b>Rotatable 3D view of every cube:</b> open <a href="CUBE_VIEWER.html">CUBE_VIEWER.html</a> in this folder.</p>
+    <p>Put the cube in front of you. Each tile goes on the face it is named for, back against the cube, so the arrow ends up hidden. Before you press it down, turn it so the arrow points the way shown here.</p>
+    <figure>
+      <svg viewBox="0 0 520 330" role="img" aria-label="Cube seen from the front-right-top. Front face -y and right face +x: arrows point up. Top face +z: arrow points to the back.">
+        <!-- front face -y -->
+        <polygon class="f1" points="120,130 300,130 300,310 120,310"/>
+        <!-- right face +x -->
+        <polygon class="f2" points="300,130 390,70 390,250 300,310"/>
+        <!-- top face +z -->
+        <polygon class="f3" points="120,130 210,70 390,70 300,130"/>
+        <polygon class="edge" points="120,130 300,130 300,310 120,310"/>
+        <polygon class="edge" points="300,130 390,70 390,250 300,310"/>
+        <polygon class="edge" points="120,130 210,70 390,70 300,130"/>
+        <!-- tag outlines -->
+        <rect class="tagsq" x="142" y="152" width="136" height="136"/>
+        <polygon class="tagsq" points="311,153 379,108 379,227 311,272"/>
+        <polygon class="tagsq" points="152,124 197,94 357,94 312,124"/>
+        <!-- arrows -->
+        <line class="arrow" x1="210" y1="270" x2="210" y2="192"/><path class="arrowhead" d="M198 196 L222 196 L210 176 Z"/>
+        <text class="lbl" x="232" y="250" font-size="22">−y</text>
+        <line class="arrow" x1="345" y1="235" x2="345" y2="165"/><path class="arrowhead" d="M333 169 L357 169 L345 149 Z"/>
+        <text class="lbl" x="356" y="215" font-size="20">+x</text>
+        <line class="arrow" x1="230" y1="117" x2="268" y2="92"/><path class="arrowhead" d="M260 84 L274 101 L286 81 Z"/>
+        <text class="lbl" x="296" y="116" font-size="20">+z</text>
+        <!-- labels -->
+        <text class="capd" x="210" y="326" text-anchor="middle">FRONT (you)</text>
+        <text class="cap" x="300" y="56" text-anchor="middle">BACK</text>
+        <text class="cap" x="400" y="160">right side</text>
+        <text class="cap" x="22" y="200">left side</text>
+        <text class="cap" x="22" y="218">(hidden: −x)</text>
+      </svg>
+    </figure>
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Tile</th><th>Face of the cube</th><th>Arrow points</th></tr></thead>
+        <tbody>
+          <tr><td>−y</td><td>Front, facing you</td><td>Up</td></tr>
+          <tr><td>+x</td><td>Right side</td><td>Up</td></tr>
+          <tr><td>−x</td><td>Left side</td><td>Up</td></tr>
+          <tr><td>+y</td><td>Back</td><td>Up</td></tr>
+          <tr><td>+z</td><td>Top</td><td>Away from you, to the back</td></tr>
+          <tr><td>−z</td><td>Bottom (the face it stands on)</td><td>Away from you, to the back</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ol>
+      <li>Centre each tile on its face: about 18.75 mm of bare cube shows on every side.</li>
+      <li>Use thin double-sided tape or PVA. No superglue on polystyrene.</li>
+      <li>Do the bottom (−z) last, then stand the cube on it.</li>
+    </ol>
+  </section>
+</main>
+
+</body>
+</html>

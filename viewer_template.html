@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marker Cube Viewer</title>
+<style>
+/* Layout: controls bar on top, the cube on a floor in the middle, the face table under it */
+:root {
+  --bg: #eef1f4; --panel: #ffffff; --fg: #1b2228; --muted: #5d6973; --line: #cfd5db;
+  --accent: #1565c0; --accent-fg: #ffffff; --floor: #dde3e8; --floorline: #c4ccd3;
+  --cube: #fbfbfb; --cubeedge: #9aa5ae; --tagblack: #111111; --front: #c62828;
+  --display: "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #14181c; --panel: #1d2227; --fg: #e8ecef; --muted: #9aa5ae; --line: #343b42;
+  --accent: #64b5f6; --accent-fg: #0b1620; --floor: #232a30; --floorline: #323a42;
+  --cube: #f4f4f4; --cubeedge: #6c757d; --tagblack: #111111; --front: #ef5350; color-scheme: dark } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--body);
+  padding: 20px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+h1 { font: 600 1.6rem/1.2 var(--display); margin: 0; }
+p { margin: 0; max-width: 70ch; }
+.muted { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.group span { color: var(--muted); font-size: 13px; margin-right: 2px; }
+button { font: 500 14px var(--body); padding: 7px 13px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.stage { background: var(--panel); border-radius: 12px; height: min(560px, 75vw); min-height: 340px;
+  perspective: 1400px; display: grid; place-items: center; overflow: hidden; touch-action: none;
+  cursor: grab; position: relative; user-select: none; }
+.stage:active { cursor: grabbing; }
+.hint { position: absolute; left: 14px; bottom: 10px; font-size: 13px; color: var(--muted); pointer-events: none; }
+.scale { width: 300px; height: 300px; transform: scale(var(--s, 1)); transform-style: preserve-3d; }
+.world { width: 300px; height: 300px; position: relative; transform-style: preserve-3d;
+  transition: transform .45s ease; }
+.world.dragging { transition: none; }
+.face, .floor { position: absolute; left: 0; top: 0; width: 300px; height: 300px; }
+.face { background: var(--cube); outline: 1.5px solid var(--cubeedge); outline-offset: -1px;
+  backface-visibility: hidden; display: grid; place-items: center; transform-style: preserve-3d; }
+.tile3d { width: 225px; height: 225px; position: relative; transform-style: preserve-3d; transform: translateZ(3.2px); }
+.tag { width: 225px; height: 225px; display: grid; grid-template-columns: repeat(6, 1fr); position: absolute; inset: 0;
+  backface-visibility: hidden; }
+.side { position: absolute; background: #d9dde1; backface-visibility: hidden; }
+.side.t { left: 0; top: 0; width: 225px; height: 3.2px; transform-origin: top; transform: rotateX(90deg); }
+.side.b { left: 0; bottom: 0; width: 225px; height: 3.2px; transform-origin: bottom; transform: rotateX(-90deg); }
+.side.l { left: 0; top: 0; width: 3.2px; height: 225px; transform-origin: left; transform: rotateY(-90deg); }
+.side.r { right: 0; top: 0; width: 3.2px; height: 225px; transform-origin: right; transform: rotateY(90deg); }
+.tag i { display: block; }
+.tag i.b { background: var(--tagblack); }
+.tag i.w { background: #ffffff; }
+.flabel { position: absolute; top: 8px; left: 0; right: 0; text-align: center;
+  font: 600 15px var(--display); color: #1b2228; letter-spacing: .02em; }
+.flabel b { color: #1565c0; }
+.fbottom { position: absolute; bottom: 9px; left: 0; right: 0; text-align: center; font-size: 12px; color: #5d6973; }
+.floor { backface-visibility: hidden; width: 600px; height: 600px; left: -150px; top: -150px; background:
+  repeating-linear-gradient(0deg, var(--floorline) 0 1px, transparent 1px 50px),
+  repeating-linear-gradient(90deg, var(--floorline) 0 1px, transparent 1px 50px), var(--floor);
+  border-radius: 8px; }
+.floor .you { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center;
+  font: 600 22px var(--display); color: var(--front); }
+.floor .backl { position: absolute; left: 0; right: 0; top: 18px; text-align: center;
+  font: 600 18px var(--display); color: var(--muted); }
+.panel { background: var(--panel); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 600; }
+tr.sel td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+@media (prefers-reduced-motion: reduce) { .world { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header style="display:grid;gap:6px">
+    <h1>Marker Cube Viewer</h1>
+    <p class="muted">Each cube exactly as it must look once the tiles are glued on, drawn to scale: a 150 mm white cube with a 112.5 mm × 1.6 mm tile centred on every face, leaving 18.75 mm of white cube around it. Drag to rotate. The label in the white border of each face sits at the <b>top edge</b> of that tag, which is where the arrow on the tile's back points. The red FRONT on the floor is where you stand.</p>
+  </header>
+
+  <div class="bar">
+    <div class="group" role="group" aria-label="Cube"><span>Cube</span><div id="cubes" class="group"></div></div>
+    <div class="group" role="group" aria-label="View"><span>View</span><div id="views" class="group"></div></div>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Rotatable 3D cube. Drag to rotate.">
+    <div class="scale" id="scale"><div class="world" id="world"></div></div>
+    <div class="hint">Drag to rotate · buttons snap to a face</div>
+  </div>
+
+  <section class="panel">
+    <div class="wrap">
+      <table>
+        <thead><tr><th>Face</th><th>Tile</th><th>Tag ID</th><th>Printed on</th><th>Arrow on the back points</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="muted">Click a row to turn the cube to that face. Tag size 112.5 mm on a 150 mm cube, ArUco DICT_4X4_50. Same data as the STLs and cubes.json.</p>
+  </section>
+</main>
+
+<script>
+const CUBES = __DATA__;
+const ARROW = { "-y": "Up", "+x": "Up", "-x": "Up", "+y": "Up", "+z": "To the back", "-z": "To the back" };
+const PLATE = { "-y": "Plate A, front-left", "+x": "Plate A, front-right", "-x": "Plate A, back-left",
+                "+y": "Plate B, front-left", "+z": "Plate B, front-right", "-z": "Plate B, back-left" };
+// camera angles (deg) that put each face toward the viewer: [rotX, rotY]
+const VIEWS = [["3/4 view", -24, -35], ["Front", 0, 0], ["Right", 0, -90], ["Back", 0, 180],
+               ["Left", 0, 90], ["Top", -90, 0], ["Bottom", 90, 0]];
+const FACE_VIEW = { "-y": "Front", "+x": "Right", "+y": "Back", "-x": "Left", "+z": "Top", "-z": "Bottom" };
+
+const world = document.getElementById("world");
+let cur = 0, rx = -24, ry = -35;
+
+function apply() { world.style.transform = `translateZ(-150px) rotateX(${rx}deg) rotateY(${ry}deg)`; }
+
+function build() {
+  const cube = CUBES[cur];
+  world.innerHTML = "";
+  const floor = document.createElement("div");
+  floor.className = "floor";
+  floor.style.transform = "translateY(152px) rotateX(90deg)";
+  floor.innerHTML = '<div class="you">▼ FRONT (you)</div><div class="backl">back</div>';
+  world.appendChild(floor);
+  for (const f of cube.faces) {
+    const d = document.createElement("div");
+    d.className = "face";
+    const m = f.m.map(v => v);   // columns: x, y, normal (CSS frame)
+    const t = [m[6] * 150, m[7] * 150, m[8] * 150];
+    d.style.transform = `matrix3d(${m[0]},${m[1]},${m[2]},0,${m[3]},${m[4]},${m[5]},0,${m[6]},${m[7]},${m[8]},0,${t[0]},${t[1]},${t[2]},1)`;
+    const tag = document.createElement("div");
+    tag.className = "tile3d";
+    tag.innerHTML = '<div class="side t"></div><div class="side b"></div><div class="side l"></div><div class="side r"></div>' +
+      '<div class="tag">' + f.bits.flat().map(b => `<i class="${b ? "w" : "b"}"></i>`).join("") + '</div>';
+    d.innerHTML = `<div class="flabel">${cube.name} · <b>${f.name}</b> ${f.label} · ID ${f.id}</div>
+                   <div class="fbottom">bottom edge of tag · 18.75 mm white border</div>`;
+    d.appendChild(tag);
+    world.appendChild(d);
+  }
+  document.getElementById("rows").innerHTML = cube.faces.map(f =>
+    `<tr data-face="${f.name}" tabindex="0" style="cursor:pointer"><td>${f.label}</td><td><b>${f.name}</b></td><td>${f.id}</td>` +
+    `<td>${PLATE[f.name]}</td><td>${ARROW[f.name]}</td></tr>`).join("");
+  document.querySelectorAll("#rows tr").forEach(tr => {
+    const go = () => setView(FACE_VIEW[tr.dataset.face]);
+    tr.addEventListener("click", go);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
+  document.querySelectorAll("#cubes button").forEach((b, i) => b.setAttribute("aria-pressed", i === cur));
+}
+
+function setView(name) {
+  const v = VIEWS.find(x => x[0] === name);
+  rx = v[1]; ry = v[2]; apply();
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", b.textContent === name));
+  document.querySelectorAll("#rows tr").forEach(tr => tr.classList.toggle("sel", FACE_VIEW[tr.dataset.face] === name));
+}
+
+const cb = document.getElementById("cubes");
+CUBES.forEach((c, i) => {
+  const b = document.createElement("button");
+  b.textContent = c.name; b.addEventListener("click", () => { cur = i; build(); });
+  cb.appendChild(b);
+});
+const vb = document.getElementById("views");
+VIEWS.forEach(v => {
+  const b = document.createElement("button");
+  b.textContent = v[0]; b.addEventListener("click", () => setView(v[0]));
+  vb.appendChild(b);
+});
+
+// drag to rotate
+const stage = document.getElementById("stage");
+let drag = null;
+stage.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, rx, ry };
+  stage.setPointerCapture(e.pointerId); world.classList.add("dragging"); });
+stage.addEventListener("pointermove", e => { if (!drag) return;
+  ry = drag.ry + (e.clientX - drag.x) * 0.5;
+  rx = Math.max(-90, Math.min(90, drag.rx - (e.clientY - drag.y) * 0.5)); apply();
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", false));
+  document.querySelectorAll("#rows tr").forEach(tr => tr.classList.remove("sel")); });
+const end = () => { drag = null; world.classList.remove("dragging"); };
+stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
+
+// fit the cube to the stage
+const scaleEl = document.getElementById("scale");
+new ResizeObserver(() => scaleEl.style.setProperty("--s", Math.min(1, stage.clientHeight / 560, stage.clientWidth / 560)))
+  .observe(stage);
+
+// optional start state from the link, e.g. CUBE_VIEWER.html#s2-top
+const [hc, hv] = location.hash.slice(1).toLowerCase().split("-");
+const ci = CUBES.findIndex(c => c.name.toLowerCase() === hc);
+if (ci >= 0) cur = ci;
+const sv = VIEWS.find(v => v[0].toLowerCase() === hv);
+build(); setView(sv ? sv[0] : "3/4 view");
+</script>
+</body>
+</html>
